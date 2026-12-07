@@ -1,0 +1,42 @@
+# Git hooks (https://lefthook.dev). Installed automatically by `pnpm install` (prepare script).
+# Why lefthook over husky+lint-staged: one YAML file, parallel jobs, built-in staged-file
+# globbing and auto re-staging. See docs/RESEARCH.md#git-hooks for the trade-offs.
+#
+# Git hooks are the deterministic backstop for every agent and human: whatever tool
+# wrote the code, nothing unformatted, unlinted or type-broken gets committed.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: '*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,css,html}'
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: lint
+      glob: '*.{ts,tsx,js,mjs,cjs}'
+      run: pnpm exec eslint --max-warnings=0 --cache --fix {staged_files}
+      stage_fixed: true
+
+    - name: typecheck
+      glob: '*.{ts,tsx}'
+      run: pnpm typecheck
+
+    - name: related-tests
+      glob: 'src/**/*.{ts,tsx}'
+      run: pnpm exec vitest related --run --passWithNoTests {staged_files}
+
+    - name: secrets
+      # Skips gracefully if gitleaks is not installed locally; CI always runs it.
+      run: command -v gitleaks >/dev/null 2>&1 && gitleaks git --staged --no-banner --redact || true
+
+pre-push:
+  jobs:
+    - name: verify
+      run: pnpm verify
+
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      # Lightweight Conventional Commits check without extra deps.
+      run: node scripts/check-commit-msg.mjs {1}

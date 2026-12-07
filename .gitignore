@@ -1,0 +1,18 @@
+node_modules/
+out/
+coverage/
+playwright-report/
+test-results/
+.eslintcache
+*.log
+.DS_Store
+
+# Secrets / local env — agents are also denied read access in .claude/settings.json
+.env
+.env.*
+!.env.example
+
+# Personal agent config (shared config IS committed)
+.claude/settings.local.json
+CLAUDE.local.md
+screenshots/
